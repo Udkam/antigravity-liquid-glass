@@ -2,8 +2,9 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
-# Exclude macOS official stock wallpapers from public repo
-assets/backgrounds/02-apple-*.jpg
-assets/backgrounds/03-apple-*.jpg
-assets/backgrounds/04-apple-*.jpg
-assets/backgrounds/05-apple-*.jpg
+
+# Only track the two approved default wallpapers in Git; ignore all other local wallpapers
+assets/backgrounds/*
+!assets/backgrounds/.gitkeep
+!assets/backgrounds/07-aenami-starry-mirror.jpg
+!assets/backgrounds/12-aenami-stardust.jpg

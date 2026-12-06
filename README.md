@@ -119,17 +119,19 @@
 
 支持 `JPG`、`PNG`、`WebP`、`AVIF`、`GIF` 格式（单张上限 25MB），提供三种替换方式：
 
-#### 1. 切换仓库内置精选壁纸
-仓库已在 `assets/backgrounds/` 目录内置了 21 张无水印高清壁纸（如 `01-shinkai-cloud-sea-4k.jpg`、`06-aenami-cloud-vortex.jpg`、`07-aenami-starry-mirror.jpg`、`10-aenami-sky-mirror.jpg`、`12-aenami-stardust.jpg`、`22-aenami-misty-bridge.jpg`、`25-grimmer-night-citadel-4k.webp` 等）。
+#### 1. 切换仓库内置壁纸
+仓库默认仅内置 2 张精选壁纸，位于 `assets/backgrounds/`：
+- 浅色默认：`assets/backgrounds/12-aenami-stardust.jpg`（《Stardust》粉雪星环山丘）
+- 深色默认：`assets/backgrounds/07-aenami-starry-mirror.jpg`（《Blue Hour》星河镜水）
 
-打开根目录的 **`config.json`**，把 `imagePathLight`（浅色模式壁纸）或 `imagePathDark`（深色模式壁纸）改为对应文件名并保存即可瞬间切换：
+打开根目录的 **`config.json`**，修改 `imagePathLight`（浅色模式壁纸）或 `imagePathDark`（深色模式壁纸）并保存即可 0.3 秒热生效：
 
 ```json
 "background": {
   "mode": "image",
   "imagePath": "",
-  "imagePathLight": "assets/backgrounds/10-aenami-sky-mirror.jpg",
-  "imagePathDark": "assets/backgrounds/22-aenami-misty-bridge.jpg",
+  "imagePathLight": "assets/backgrounds/12-aenami-stardust.jpg",
+  "imagePathDark": "assets/backgrounds/07-aenami-starry-mirror.jpg",
   "position": "center center",
   "blurPx": 0,
   "grain": 0.008,
@@ -173,5 +175,5 @@
 ## 致谢与声明
 
 - 中文词库来源：[antigravity-cn-community/Antigravity-Chinese-Localization](https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization)
-- 内置示例壁纸来自 ArtStation 艺术家 **Alena Aenami**、**Lorenzo Lanfranconi**、**Jordan Grimmer**、**Sylvain Sarrailh (Tohad)** 及剧场版原盘画面，仅作个人桌面美化展示与非商业学习用途；版权归原作者所有，用户亦可自由替换为自己的本地图片。
+- 内置默认示例壁纸（`Blue Hour` 与 `Stardust`）来自 ArtStation 艺术家 **Alena Aenami**，仅作个人桌面美化展示与非商业学习用途；版权归原作者所有，用户可按上方教程自由替换为自己的本地图片。
 - 本项目与 Google 无官方关联，采用 [MIT License](LICENSE) 开源。
