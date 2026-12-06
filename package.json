@@ -1,0 +1,27 @@
+{
+  "name": "antigravity-liquid-glass",
+  "version": "1.2.0",
+  "license": "MIT",
+  "description": "Zero-intrusion Liquid Glass UI theme, Chinese localization, Windows taskbar completion badge, and HD image preview enhancer for Google Antigravity on Windows",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Udkam/antigravity-liquid-glass.git"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node src/host.mjs --managed",
+    "daemon": "node src/host.mjs --daemon",
+    "watch": "node src/host.mjs --watch",
+    "inject": "node src/host.mjs --inject",
+    "restore": "node src/host.mjs --restore",
+    "inspect-dom": "node src/host.mjs --inspect-dom",
+    "install-entry": "node src/entry-manager.mjs --install",
+    "uninstall-entry": "node src/entry-manager.mjs --uninstall",
+    "sync-dict": "node src/i18n/sync-dict.mjs",
+    "build-bundle": "node src/i18n/build-bundle.mjs",
+    "test": "node --test tests/bundle-and-config.test.mjs"
+  }
+}

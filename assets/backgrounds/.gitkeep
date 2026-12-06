@@ -1,0 +1,2 @@
+# Place custom background images (.png / .jpg / .webp / .avif) in this directory
+# and set "background.mode": "image" with "background.imagePath": "assets/backgrounds/<file>" in config.json.

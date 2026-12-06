@@ -1,0 +1,12 @@
+{
+  "syncedAt": "2026-12-05T16:06:00.367Z",
+  "sourceBaseUrl": "https://raw.githubusercontent.com/antigravity-cn-community/Antigravity-Chinese-Localization/master/src",
+  "translatorSha256": "972ed79370d5f1bef645cc195fec48a6ab77513f61d2c6395e8129d52445b8a8",
+  "dictionarySha256": "ebd12f042681faa54dbe8eb0d5e2361650f668a5cae74ca11c70f2d558291b84",
+  "bundleSha256": "8ec9b3fbe4a7880f28c3565bfea9e73a40ec9a7e087efa8343114d26d8b43457",
+  "stats": {
+    "dictionaryCount": 5895,
+    "coreWordsCount": 122,
+    "totalCount": 6017
+  }
+}

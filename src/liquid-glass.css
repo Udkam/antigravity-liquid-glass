@@ -1,0 +1,1080 @@
+/* ==========================================================================
+ * Antigravity Apple Liquid Glass — "Seamless Atmospheric Fusion" Edition
+ * Zero-seam, borderless, background-blended spatial UI for Antigravity 2.38+
+ *
+ * Design Principles:
+ *   1. One Continuous Living Canvas: Topbar is 100% open sky; Left Sidebar &
+ *      Right Content are flush, borderless, ultra-sheer atmospheric veils so
+ *      wallpaper hues flow seamlessly across the entire window.
+ *   2. Zero Chalkiness & Zero Wireframe Borders: Replace opaque white slabs
+ *      and multi-ring box outlines with sheer tint + soft depth + feathered
+ *      1px mist hairlines.
+ *   3. 60fps Discipline: Zero backdrop-filter on scrolling chat items/code.
+ * ========================================================================== */
+
+/* --------------------------------------------------------------------------
+ * 1. Configurable Root Tokens & Dual-Mode Atmospheric Optical Recipes
+ * -------------------------------------------------------------------------- */
+:root,
+html[data-agy-lg-active="true"] {
+  --agy-lg-blur: 22px;
+  --agy-lg-sat: 1.45;
+  --agy-lg-specular-scale: 1;
+  --agy-lg-surface-alpha-dark: 0.22;
+  --agy-lg-surface-alpha-light: 0.16;
+  --agy-lg-reading-alpha-dark: 0.56;
+  --agy-lg-reading-alpha-light: 0.52;
+  --agy-lg-radius: 18px;
+  --agy-lg-radius-sm: calc(max(10px, var(--agy-lg-radius, 18px) - 5px));
+  --agy-lg-radius-lg: calc(var(--agy-lg-radius, 18px) + 4px);
+
+  --agy-lg-bg-image: none;
+  --agy-lg-bg-image-light: none;
+  --agy-lg-bg-image-dark: none;
+  --agy-lg-bg-position: center center;
+  --agy-lg-bg-blur: 0px;
+  --agy-lg-bg-grain: 0.015;
+  --agy-lg-bg-dim: 0.20;
+  --agy-lg-bg-veil: 0.52;
+
+  --agy-lg-grain-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  --agy-lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Dark Mode Recipe: Starlight Sapphire Mist */
+html[data-agy-lg-active="true"],
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"] {
+  --agy-lg-ribbon-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8' stop-opacity='0.24'/%3E%3Cstop offset='50%25' stop-color='%236366f1' stop-opacity='0.12'/%3E%3Cstop offset='100%25' stop-color='%230f172a' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-120,240 C260,-40 620,320 1080,110 C1340,-10 1520,80 1720,20 L1720,-60 L-120,-60 Z' fill='url(%23g1)'/%3E%3C/svg%3E");
+  --agy-lg-backdrop-filter: blur(var(--agy-lg-blur, 22px))
+    saturate(min(1.55, var(--agy-lg-sat, 1.45)));
+  --agy-lg-sheer-filter: blur(18px) saturate(1.25);
+
+  --agy-lg-ambient-gradient:
+    radial-gradient(88% 72% at 8% 6%, rgba(56, 139, 253, 0.24) 0%, rgba(56, 139, 253, 0) 58%),
+    radial-gradient(82% 68% at 92% 10%, rgba(139, 92, 246, 0.18) 0%, rgba(139, 92, 246, 0) 56%),
+    linear-gradient(155deg, #060a14 0%, #0b1324 50%, #070d18 100%);
+
+  --agy-lg-sidebar-bg: linear-gradient(
+    180deg,
+    rgba(6, 11, 22, 0.36) 0%,
+    rgba(6, 11, 22, 0.28) 100%
+  );
+  --agy-lg-rightpane-bg: rgba(6, 11, 22, 0.38);
+  --agy-lg-composer-bg: rgba(10, 16, 30, 0.50);
+  --agy-lg-popover-bg: rgba(10, 16, 30, 0.62);
+  --agy-lg-menu-bg: rgba(11, 17, 30, 0.86);
+  --agy-lg-dialog-bg: rgba(11, 16, 28, 0.92);
+  --agy-lg-code-bg: rgba(6, 11, 22, 0.68);
+  --agy-lg-card-subtle-bg: rgba(8, 14, 26, 0.42);
+  --agy-lg-bubble-bg: rgba(255, 255, 255, 0.13);
+
+  --agy-lg-text-halo: 0 1px 2px rgba(2, 6, 16, 0.96), 0 0 8px rgba(2, 6, 16, 0.82);
+
+  --agy-lg-item-hover: rgba(255, 255, 255, 0.06);
+  --agy-lg-item-active: rgba(255, 255, 255, 0.10);
+
+  --agy-lg-feather-line: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.09) 14%,
+    rgba(255, 255, 255, 0.09) 86%,
+    transparent 100%
+  );
+  --agy-lg-border-whisper: rgba(255, 255, 255, 0.075);
+  --agy-lg-border-hairline: rgba(255, 255, 255, 0.055);
+
+  --agy-lg-accent: #38bdf8;
+  --agy-lg-accent-glow: rgba(56, 189, 248, 0.18);
+  --agy-lg-send-gradient: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%);
+  --agy-lg-send-shadow: 0 4px 14px -2px rgba(14, 165, 233, 0.40);
+
+  --agy-lg-inline-code-bg: rgba(56, 189, 248, 0.10);
+  --agy-lg-inline-code-fg: #7dd3fc;
+
+  --agy-lg-shadow-composer: 0 18px 42px -14px rgba(0, 0, 0, 0.48);
+  --agy-lg-shadow-float: 0 20px 48px -12px rgba(0, 0, 0, 0.54);
+}
+
+/* Light Mode Recipe: Watercolor Morning Mist */
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] {
+  --agy-lg-ribbon-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='l1' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2360a5fa' stop-opacity='0.28'/%3E%3Cstop offset='55%25' stop-color='%23a78bfa' stop-opacity='0.18'/%3E%3Cstop offset='100%25' stop-color='%23ffffff' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M-120,260 C280,-30 640,340 1100,120 C1360,0 1530,90 1720,30 L1720,-60 L-120,-60 Z' fill='url(%23l1)'/%3E%3C/svg%3E");
+  --agy-lg-backdrop-filter: blur(var(--agy-lg-blur, 22px))
+    saturate(min(1.5, var(--agy-lg-sat, 1.45)));
+  --agy-lg-sheer-filter: blur(18px) saturate(1.22);
+
+  --agy-lg-ambient-gradient:
+    radial-gradient(84% 70% at 6% 4%, rgba(114, 180, 255, 0.36) 0%, rgba(114, 180, 255, 0) 56%),
+    radial-gradient(80% 68% at 94% 8%, rgba(182, 160, 255, 0.28) 0%, rgba(182, 160, 255, 0) 55%),
+    linear-gradient(162deg, #dde7f5 0%, #e9eff8 50%, #f1f5fb 100%);
+
+  --agy-lg-sidebar-bg: linear-gradient(
+    180deg,
+    rgba(248, 251, 255, 0.28) 0%,
+    rgba(248, 251, 255, 0.34) 100%
+  );
+  --agy-lg-rightpane-bg: rgba(250, 252, 255, 0.34);
+  --agy-lg-composer-bg: rgba(252, 253, 255, 0.44);
+  --agy-lg-popover-bg: rgba(250, 252, 255, 0.54);
+  --agy-lg-menu-bg: rgba(248, 251, 255, 0.88);
+  --agy-lg-dialog-bg: rgba(248, 251, 255, 0.93);
+  --agy-lg-code-bg: rgba(250, 252, 255, 0.54);
+  --agy-lg-card-subtle-bg: rgba(252, 253, 255, 0.30);
+  --agy-lg-bubble-bg: rgba(252, 253, 255, 0.42);
+
+  --agy-lg-text-halo: none;
+
+  --agy-lg-item-hover: rgba(255, 255, 255, 0.20);
+  --agy-lg-item-active: rgba(255, 255, 255, 0.32);
+
+  --agy-lg-feather-line: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(15, 23, 42, 0.065) 14%,
+    rgba(15, 23, 42, 0.065) 86%,
+    transparent 100%
+  );
+  --agy-lg-border-whisper: rgba(255, 255, 255, 0.26);
+  --agy-lg-border-hairline: rgba(15, 23, 42, 0.055);
+
+  --agy-lg-accent: #2563eb;
+  --agy-lg-accent-glow: rgba(37, 99, 235, 0.14);
+  --agy-lg-send-gradient: linear-gradient(135deg, #2563eb 0%, #0284c7 100%);
+  --agy-lg-send-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.32);
+
+  --agy-lg-inline-code-bg: rgba(255, 255, 255, 0.32);
+  --agy-lg-inline-code-fg: #0c4a6e;
+
+  --agy-lg-shadow-composer: 0 16px 38px -14px rgba(15, 32, 68, 0.12);
+  --agy-lg-shadow-float: 0 18px 44px -12px rgba(15, 32, 68, 0.14);
+}
+
+/* --------------------------------------------------------------------------
+ * 1.1 Semantic Variable Harmonization: Eliminate Stock Opaque Slabs & Rims
+ * -------------------------------------------------------------------------- */
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] body[data-agy-theme] {
+  --shell: transparent !important;
+  --shell-canvas: transparent !important;
+  --sidebar: transparent !important;
+  --sidebar-secondary: rgba(255, 255, 255, 0.22) !important;
+  --sidebar-muted: rgba(255, 255, 255, 0.14) !important;
+  --card: rgba(255, 255, 255, 0.22) !important;
+  --card-border: transparent !important;
+  --muted: rgba(255, 255, 255, 0.18) !important;
+  --secondary: rgba(255, 255, 255, 0.22) !important;
+  --border: rgba(15, 23, 42, 0.055) !important;
+  --onyx-frame: transparent !important;
+  --onyx-raised: rgba(255, 255, 255, 0.34) !important;
+  --onyx-selected: rgba(255, 255, 255, 0.30) !important;
+  --foreground: #050811 !important;
+  --muted-foreground: #111827 !important;
+  --sidebar-foreground: #050811 !important;
+  --card-foreground: #050811 !important;
+  --popover-foreground: #050811 !important;
+  --secondary-foreground: #050811 !important;
+  --accent-foreground: #050811 !important;
+  --link: #034ea2 !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"] body[data-agy-theme] {
+  --shell: transparent !important;
+  --shell-canvas: transparent !important;
+  --sidebar: transparent !important;
+  --sidebar-secondary: rgba(255, 255, 255, 0.10) !important;
+  --sidebar-muted: rgba(255, 255, 255, 0.07) !important;
+  --card: rgba(10, 16, 30, 0.44) !important;
+  --card-border: transparent !important;
+  --muted: rgba(255, 255, 255, 0.09) !important;
+  --secondary: rgba(255, 255, 255, 0.11) !important;
+  --border: rgba(255, 255, 255, 0.09) !important;
+  --onyx-frame: transparent !important;
+  --onyx-raised: rgba(12, 19, 34, 0.52) !important;
+  --onyx-selected: rgba(255, 255, 255, 0.15) !important;
+  --foreground: #ffffff !important;
+  --muted-foreground: #e2e8f0 !important;
+  --sidebar-foreground: #f8fafc !important;
+  --card-foreground: #ffffff !important;
+  --popover-foreground: #ffffff !important;
+  --secondary-foreground: #f8fafc !important;
+  --accent-foreground: #ffffff !important;
+  --link: #7dd3fc !important;
+}
+
+/* Cross-Mode Typography & Syntax Compensation when config.json forces theme: "dark" or "light" */
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"]:has(> body.theme-light),
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"] body.theme-light {
+  color-scheme: dark !important;
+  color: #ecf2fa !important;
+  --background: #0c1220 !important;
+  --content: #0c1220 !important;
+  --code-foreground: #7dd3fc !important;
+  --link: #7cb8ff !important;
+  --syntax-default-fg: #e6edf5 !important;
+  --syntax-comment: #8494ab !important;
+  --syntax-punctuation: #cbd5e1 !important;
+  --syntax-property: #f472b6 !important;
+  --syntax-tag: #f472b6 !important;
+  --syntax-constant: #c084fc !important;
+  --syntax-number: #c084fc !important;
+  --syntax-string: #86efac !important;
+  --syntax-attr-name: #86efac !important;
+  --syntax-builtin: #67e8f9 !important;
+  --syntax-operator: #e2e8f0 !important;
+  --syntax-variable: #fdba74 !important;
+  --syntax-attr-value: #fde047 !important;
+  --syntax-keyword: #7dd3fc !important;
+  --syntax-function: #fde047 !important;
+  --syntax-class-name: #fde047 !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"]:has(> body:is(.theme-dark, .dark)),
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] body:is(.theme-dark, .dark) {
+  color-scheme: light !important;
+  color: #0f172a !important;
+  --background: #f8fafc !important;
+  --content: #f8fafc !important;
+  --code-foreground: #0369a1 !important;
+  --link: #0284c7 !important;
+  --syntax-default-fg: #0f172a !important;
+  --syntax-comment: #64748b !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. L0 Living Wallpaper Canvas (#agy-lg-backdrop)
+ * -------------------------------------------------------------------------- */
+html[data-agy-lg-active="true"],
+html[data-agy-lg-active="true"] body,
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-shell,
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-inset-shell,
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-sheet,
+html[data-agy-lg-active="true"] [data-testid="legacy-window-controls-reserve"] {
+  background-color: transparent !important;
+  background-image: none !important;
+  --shell-canvas: transparent !important;
+  --card-edge: transparent !important;
+  --card-gap: 0px !important;
+  --card-radius: 0px !important;
+}
+
+#agy-lg-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  user-select: none;
+  overflow: hidden;
+  contain: strict;
+  transform: translateZ(0);
+  background: var(--agy-lg-ambient-gradient);
+}
+
+/* Browser-Hole Mode: keep wallpaper alive via dynamic clip-path cutout & strip stock opaque fallbacks */
+html[data-agy-lg-active="true"] body[data-has-browser-hole="true"] :is(
+  .browser-hole-opaque:not([data-has-browser-hole="true"]),
+  .browser-hole-ancestor[data-has-browser-hole="true"] > :not([data-has-browser-hole="true"], [data-browser-hole]:not([data-browser-hole="false"]), .absolute, .fixed),
+  [data-pane-id]:not([data-has-browser-hole="true"]),
+  [data-split-panes] .agy-sheet[data-sheet-inset] :is([data-tiling-pane], [data-tiling-pane] > [data-pane-id]):not([data-has-browser-hole="true"]),
+  [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane] > [data-pane-id] > :first-child,
+  [data-split-sash]
+) {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"] body[data-has-browser-hole="true"] .agy-sheet[data-sheet-inset] :is([data-main-content-body], [data-side-panel-body]) {
+  box-shadow: none !important;
+  clip-path: none !important;
+}
+
+/* Keep the punched-out browser viewport 100% transparent & unblurred so native WebContentsView shows cleanly */
+html[data-agy-lg-active="true"] body[data-has-browser-hole="true"] :is(
+  [data-side-panel-body][data-has-browser-hole="true"],
+  [data-browser-hole]:not([data-browser-hole="false"])
+) {
+  background: transparent !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: none !important;
+}
+
+#agy-lg-backdrop[data-bg-mode="aurora-ribbons"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--agy-lg-ribbon-svg);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  transform: translateZ(0);
+}
+
+#agy-lg-backdrop-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  object-fit: cover;
+  object-position: var(--agy-lg-bg-position, center center);
+  filter: blur(var(--agy-lg-bg-blur, 0px));
+  transform: scale(1.01) translateZ(0);
+}
+
+/* Minimal Atmospheric Veil: preserves full wallpaper vibrancy without washing it out */
+#agy-lg-backdrop[data-bg-mode="image"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: rgba(6, 10, 20, min(0.65, var(--agy-lg-bg-dim, 0.08)));
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] #agy-lg-backdrop[data-bg-mode="image"]::after {
+  background:
+    radial-gradient(68% 78% at 50% 48%, rgba(248, 251, 255, min(0.56, calc(var(--agy-lg-bg-veil, 0.08) + 0.34))) 0%, rgba(248, 251, 255, min(0.34, calc(var(--agy-lg-bg-veil, 0.08) + 0.16))) 62%, rgba(248, 251, 255, 0) 100%),
+    linear-gradient(180deg, rgba(248, 251, 255, min(0.46, calc(var(--agy-lg-bg-veil, 0.08) + 0.24))) 0%, rgba(248, 251, 255, var(--agy-lg-bg-veil, 0.08)) 48%, rgba(248, 251, 255, min(0.32, calc(var(--agy-lg-bg-veil, 0.08) + 0.16))) 100%);
+}
+
+#agy-lg-backdrop:not([data-bg-mode="image"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: var(--agy-lg-grain-svg);
+  background-size: 160px 160px;
+  opacity: var(--agy-lg-bg-grain, 0.015);
+  mix-blend-mode: overlay;
+  pointer-events: none;
+}
+
+html[data-agy-lg-active="true"] #root {
+  position: relative;
+  z-index: 1;
+}
+
+html[data-agy-lg-active="true"] ::selection {
+  background-color: rgba(56, 139, 253, 0.22) !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="overlay-scrollbar-thumb"] {
+  background-color: rgba(120, 138, 164, 0.24) !important;
+  border-radius: 9999px !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. L1 Frameless Topbar, Flush Mist Sidebar & Seamless Right Pane
+ * -------------------------------------------------------------------------- */
+
+/* 3.1 Frameless Window Bar & Completely Open Topbar (Zero Tube, Zero Border!) */
+html[data-agy-lg-active="true"] [data-testid="title-menu-bar-item"] {
+  border-radius: 8px !important;
+  opacity: 0.96;
+  font-weight: 500;
+  color: var(--foreground) !important;
+  transition: opacity 150ms ease, background-color 150ms ease !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="title-menu-bar-item"]:hover {
+  opacity: 1;
+  background-color: var(--agy-lg-item-hover) !important;
+}
+
+html[data-agy-lg-active="true"] [data-main-content-header="true"],
+html[data-agy-lg-active="true"] [data-main-content-header="true"] > div,
+html[data-agy-lg-active="true"] .agy-inset-shell [data-side-panel-strip] {
+  background: transparent !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="breadcrumb-segment"] {
+  border-radius: 8px !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="breadcrumb-segment"]:last-of-type {
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+html[data-agy-lg-active="true"] [data-testid="toggle-overview-panel"] {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 8px !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="toggle-overview-panel"]:hover,
+html[data-agy-lg-active="true"] [data-testid="toggle-overview-panel"][aria-pressed="true"] {
+  background-color: var(--agy-lg-item-hover) !important;
+}
+
+/* 3.2 Flush, Borderless, Background-Blended Left Sidebar */
+html[data-agy-lg-active="true"] [data-testid="sidebar-split"] div[role="navigation"].bg-sidebar {
+  position: relative;
+  width: 100% !important;
+  height: 100% !important;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: var(--agy-lg-sidebar-bg) !important;
+  backdrop-filter: var(--agy-lg-sheer-filter) !important;
+  -webkit-backdrop-filter: var(--agy-lg-sheer-filter) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Feathered whisper-soft vertical separator instead of a 4-sided box border */
+html[data-agy-lg-active="true"] [data-testid="sidebar-split"] div[role="navigation"].bg-sidebar::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--agy-lg-feather-line);
+  pointer-events: none;
+}
+
+html[data-agy-lg-active="true"] [data-testid="settings-sidebar"] {
+  background: var(--agy-lg-sidebar-bg) !important;
+  backdrop-filter: var(--agy-lg-sheer-filter) !important;
+  -webkit-backdrop-filter: var(--agy-lg-sheer-filter) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Borderless "+ New Conversation" Soft Mist Pill */
+html[data-agy-lg-active="true"] [data-testid="new-conversation-button"],
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-sidebar-raised {
+  background: var(--agy-lg-item-hover) !important;
+  border: none !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  transition: background-color 160ms ease !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="new-conversation-button"]:hover,
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-sidebar-raised:hover {
+  background: var(--agy-lg-item-active) !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"] :is(
+  [data-testid="automations-button"],
+  [data-testid="plugins-button"],
+  [data-testid="settings-button"],
+  [data-testid="project-header"],
+  [data-testid="conversation-row-sidebar"]
+) {
+  border-radius: 10px !important;
+  border: none !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="project-header"] {
+  background-color: transparent !important;
+  opacity: 0.96;
+  font-weight: 600;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-lg-active="true"] :is(
+  [data-testid="automations-button"],
+  [data-testid="plugins-button"],
+  [data-testid="settings-button"],
+  [data-testid="project-header"],
+  [data-testid="conversation-row-sidebar"]
+):hover {
+  background-color: var(--agy-lg-item-hover) !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="conversation-row-sidebar"][data-selected="true"],
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-sidebar-row[data-selected="true"] {
+  background-color: var(--agy-lg-item-active) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-sidebar-row .agy-row-actions {
+  background: none !important;
+}
+
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-status-overflow {
+  background: var(--agy-lg-item-hover) !important;
+  box-shadow: none !important;
+}
+
+/* 3.3 Seamless Right Content / Artifact / Diff Pane (Zero Box, Zero Nested Slabs!) */
+html[data-agy-lg-active="true"] .agy-inset-shell [data-side-panel-body],
+html[data-agy-lg-active="true"] [data-agy-lg-surface="rightpanel"] {
+  position: relative;
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background: var(--agy-lg-rightpane-bg) !important;
+  backdrop-filter: var(--agy-lg-sheer-filter) !important;
+  -webkit-backdrop-filter: var(--agy-lg-sheer-filter) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Feathered whisper separator between center chat and docked right pane */
+html[data-agy-lg-active="true"] .agy-inset-shell [data-side-panel-body]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--agy-lg-feather-line);
+  pointer-events: none;
+  z-index: 2;
+}
+
+html[data-agy-lg-active="true"] .agy-inset-shell [data-side-panel-body]::after,
+html[data-agy-lg-active="true"] .agy-sheet[data-sheet-inset] [data-hoisted-slot-rim="side"],
+html[data-agy-lg-active="true"] [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane]::after {
+  content: none !important;
+  box-shadow: none !important;
+}
+
+/* Strip opaque nested wrappers (.bg-background, .bg-card, .agy-sheet) inside right content & split panes */
+html[data-agy-lg-active="true"] [data-side-panel-body] :is(.bg-background, .agy-sheet),
+html[data-agy-lg-active="true"] [data-split-panes] .agy-sheet[data-sheet-inset] [data-tiling-pane] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border-color: var(--agy-lg-border-hairline) !important;
+}
+
+html[data-agy-lg-active="true"] [data-side-panel-body] .border,
+html[data-agy-lg-active="true"] [data-side-panel-body] .border-b,
+html[data-agy-lg-active="true"] [data-side-panel-body] .border-t,
+html[data-agy-lg-active="true"] [data-side-panel-body] .border-border {
+  border-color: var(--agy-lg-border-hairline) !important;
+}
+
+/* Clean, borderless tables inside Markdown / Artifacts */
+html[data-agy-lg-active="true"] [data-markdown-root] table {
+  border-collapse: collapse !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+html[data-agy-lg-active="true"] [data-markdown-root] :is(th, td) {
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: 1px solid var(--agy-lg-border-hairline) !important;
+  background: transparent !important;
+}
+
+/* Soften sash split handle between panes */
+html[data-agy-lg-active="true"] .agy-sheet[data-sheet-inset] > [data-split-root] > [data-split-sash] [data-sash-handle]::before {
+  background-color: var(--agy-lg-border-hairline) !important;
+  box-shadow: none !important;
+  width: 1px !important;
+}
+
+/* 3.4 Floating Popovers, Overview Peek, Dropdown Menus & High-Legibility Modal Dialogs */
+/* 3.4a Lightweight Overview Peek Surface (semi-sheer, never over body text) */
+html[data-agy-lg-active="true"] :is(
+  .agy-inset-shell [data-peek-surface] > *,
+  [data-testid="overview-panel-host-gutter"]
+) {
+  background-color: var(--agy-lg-popover-bg) !important;
+  backdrop-filter: var(--agy-lg-backdrop-filter) !important;
+  -webkit-backdrop-filter: var(--agy-lg-backdrop-filter) !important;
+  border: 1px solid var(--agy-lg-border-whisper) !important;
+  border-radius: 16px !important;
+  box-shadow: var(--agy-lg-shadow-float) !important;
+}
+
+/* 3.4b Dropdown Menus, Context Menus, Tooltips & Select Popups (opaque enough to block chat text bleed) */
+html[data-agy-lg-active="true"] :is(
+  body[data-agy-theme] .surface-glass,
+  body[data-agy-theme] .surface-opaque:not(button),
+  [data-base-ui-portal] [role="menu"]:not(:empty),
+  [data-base-ui-portal] [role="listbox"]:not(:empty),
+  [data-base-ui-portal] [data-popup][data-open],
+  [role="menu"]:not(:empty),
+  [role="listbox"]:not(:empty),
+  .context-view .monaco-menu-container
+) {
+  background-color: var(--agy-lg-menu-bg) !important;
+  backdrop-filter: blur(28px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(1.35) !important;
+  border: 1px solid var(--agy-lg-border-whisper) !important;
+  border-radius: 14px !important;
+  box-shadow: var(--agy-lg-shadow-float) !important;
+}
+
+/* 3.4c Modal Dialogs, Plugin Detail Windows & Command Palette (dense frosted glass, zero background text bleed!) */
+html[data-agy-lg-active="true"] :is(
+  [role="dialog"]:not(:empty),
+  [role="alertdialog"]:not(:empty),
+  [data-base-ui-portal] [role="dialog"]:not(:empty),
+  [data-base-ui-portal] [role="alertdialog"]:not(:empty),
+  body[data-agy-theme] .agy-fastpick,
+  body[data-agy-theme] .quick-input-widget,
+  body[data-agy-theme] .agy-takeover-card,
+  .monaco-workbench .quick-input-widget
+) {
+  background-color: var(--agy-lg-dialog-bg) !important;
+  backdrop-filter: blur(36px) saturate(1.35) !important;
+  -webkit-backdrop-filter: blur(36px) saturate(1.35) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 28px 72px -12px rgba(0, 0, 0, 0.65) !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] :is(
+  [role="dialog"]:not(:empty),
+  [role="alertdialog"]:not(:empty),
+  [data-base-ui-portal] [role="dialog"]:not(:empty),
+  [data-base-ui-portal] [role="alertdialog"]:not(:empty),
+  body[data-agy-theme] .agy-fastpick,
+  body[data-agy-theme] .quick-input-widget,
+  body[data-agy-theme] .agy-takeover-card,
+  .monaco-workbench .quick-input-widget
+) {
+  border-color: rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 28px 72px -12px rgba(15, 32, 68, 0.24) !important;
+}
+
+/* Subtle modal scrim behind open dialogs for instant visual separation */
+html[data-agy-lg-active="true"] [data-base-ui-portal] [data-backdrop],
+html[data-agy-lg-active="true"] [data-base-ui-backdrop] {
+  background-color: rgba(4, 8, 18, 0.42) !important;
+  backdrop-filter: blur(4px) !important;
+  -webkit-backdrop-filter: blur(4px) !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] [data-base-ui-portal] [data-backdrop],
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] [data-base-ui-backdrop] {
+  background-color: rgba(15, 23, 42, 0.18) !important;
+}
+
+/* 3.4d Crisp HiDPI Image Preview Lightbox: eliminate Chromium transform/layer raster blur */
+html[data-agy-lg-active="true"] [data-testid="media-modal-stage"],
+html[data-agy-lg-active="true"] [data-testid="media-modal-stage"] * {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-agy-lg-active="true"] img[data-testid="media-modal-image"] {
+  image-rendering: -webkit-optimize-contrast !important;
+  will-change: auto !important;
+  transition: none !important;
+  backface-visibility: visible !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="overview-panel-host-gutter"] * {
+  border-color: var(--agy-lg-border-hairline) !important;
+}
+
+/* 3.5 Soft Borderless Composer Cloud & Smooth Scroll Fade */
+html[data-agy-lg-active="true"] :is(
+  [data-testid="conversation-view"],
+  [data-testid="autoscroll-viewport"]
+) {
+  isolation: auto !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="conversation-view"] div.pointer-events-none.absolute:is(.bottom-0, .top-0) {
+  background: none !important;
+  background-image: none !important;
+  opacity: 0 !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="autoscroll-viewport"] {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    #000 16px,
+    #000 calc(100% - 26px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0px,
+    #000 16px,
+    #000 calc(100% - 26px),
+    transparent 100%
+  );
+}
+
+/* Neutralize stock 4px+5px double-frame box-shadow on floating/expanded composer */
+html[data-agy-lg-active="true"] body[data-agy-theme] .surface-composer,
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-floating-composer-pill.surface-composer,
+html[data-agy-lg-active="true"] body[data-agy-theme] .agy-floating-composer-expanded .surface-composer {
+  background: transparent !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: var(--agy-lg-radius-lg, 22px) !important;
+  box-shadow: var(--agy-lg-shadow-composer) !important;
+}
+
+html[data-agy-lg-active="true"] body[data-agy-theme] .surface-composer > .surface-composer-card {
+  background-color: var(--agy-lg-composer-bg) !important;
+  backdrop-filter: var(--agy-lg-backdrop-filter) !important;
+  -webkit-backdrop-filter: var(--agy-lg-backdrop-filter) !important;
+  border: 1px solid var(--agy-lg-border-whisper) !important;
+  border-radius: var(--agy-lg-radius-lg, 22px) !important;
+  padding: 6px 8px !important;
+  box-shadow: none !important;
+  transition: background-color 180ms ease, border-color 180ms ease !important;
+}
+
+html[data-agy-lg-active="true"] body[data-agy-theme] .surface-composer:focus-within > .surface-composer-card {
+  border-color: color-mix(in srgb, var(--agy-lg-accent) 32%, var(--agy-lg-border-whisper)) !important;
+  box-shadow: 0 0 0 3px var(--agy-lg-accent-glow) !important;
+}
+
+html[data-agy-lg-active="true"] :is(
+  [data-testid="model-selector-trigger"],
+  [data-testid="permissions-selector-trigger"]
+) {
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 9999px !important;
+  padding-inline: 9px 7px !important;
+  transition: background-color 140ms ease !important;
+}
+
+html[data-agy-lg-active="true"] :is(
+  [data-testid="model-selector-trigger"],
+  [data-testid="permissions-selector-trigger"]
+):hover {
+  background-color: var(--agy-lg-item-hover) !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="send-button"]:not(:disabled) {
+  background: var(--agy-lg-send-gradient) !important;
+  color: #ffffff !important;
+  border: none !important;
+  box-shadow: var(--agy-lg-send-shadow) !important;
+  transition: transform 150ms var(--agy-lg-ease), filter 150ms ease !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="send-button"]:not(:disabled):hover {
+  transform: translateY(-1px) scale(1.04);
+  filter: brightness(1.06);
+}
+
+/* --------------------------------------------------------------------------
+ * 4. L2 Frameless Open Stage, Sheer Bubbles & Borderless Inline Cards
+ * -------------------------------------------------------------------------- */
+html[data-agy-lg-active="true"] .agy-sheet[data-sheet-inset] [data-main-content-body] {
+  margin: 0 !important;
+  border-radius: 0 !important;
+  background-color: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"] .agy-sheet[data-sheet-inset] [data-main-content-body]::after {
+  content: none !important;
+}
+
+/* Optical text halo & stronger typography weight for open-canvas legibility across ALL zones */
+html[data-agy-lg-active="true"] :is(
+  [data-main-content-header="true"],
+  [data-testid="title-menu-bar"],
+  [data-testid="sidebar-split"] div[role="navigation"].bg-sidebar,
+  [data-main-content-body="true"] [data-markdown-root] :is(p, li, h1, h2, h3, h4, strong, a),
+  [data-testid="thinking-collapsible-trigger"],
+  [data-testid="worked-for-collapsible"],
+  [data-testid="autoscroll-viewport"] button:not([class*="bg-"]),
+  [data-testid="autoscroll-viewport"] span
+) {
+  text-shadow: var(--agy-lg-text-halo);
+}
+
+/* Never apply open-canvas dark/light text-shadow onto filled/primary CTA buttons (e.g. 提交, 跳过, 发送) or composer controls */
+html[data-agy-lg-active="true"] :is(
+  button[class*="bg-"],
+  button[class*="bg-"] *,
+  button[class*="primary"],
+  button[class*="primary"] *,
+  .surface-composer button,
+  .surface-composer button *,
+  [data-testid="conversation-view"] > :not([data-testid="autoscroll-viewport"]) button,
+  [data-testid="conversation-view"] > :not([data-testid="autoscroll-viewport"]) button *,
+  [data-testid="send-button"],
+  [data-testid="send-button"] *,
+  [data-markdown-root] code,
+  [data-markdown-root] code *
+) {
+  text-shadow: none !important;
+}
+
+/* Strengthen body font weight & crispness in both Dark & Light modes */
+html[data-agy-lg-active="true"] [data-main-content-body="true"] [data-markdown-root] :is(p, li) {
+  font-weight: 480;
+  color: var(--foreground) !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] [data-main-content-body="true"] [data-markdown-root] :is(p, li, h1, h2, h3, h4, strong, th, td) {
+  font-weight: 520;
+  color: #050811 !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] [data-main-content-body="true"] [data-markdown-root] a {
+  color: #0b4db5 !important;
+  font-weight: 550;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"] [data-main-content-body="true"] [data-markdown-root] :is(p, li, h1, h2, h3, h4, strong, th, td) {
+  color: #ffffff !important;
+}
+
+/* Keep sidebar, overview popover & tool-step muted text crisp in both Dark and Light modes */
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"] :is(
+  [data-testid="conversation-view"],
+  [data-testid="sidebar-split"],
+  [data-testid="overview-panel-host-gutter"],
+  [data-peek-surface]
+) :is(.text-muted-foreground, [data-testid="thinking-collapsible-trigger"], [data-testid="worked-for-collapsible"]) {
+  color: #e2e8f0 !important;
+  text-shadow: 0 1px 2px rgba(2, 6, 16, 0.96), 0 0 8px rgba(2, 6, 16, 0.85);
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] :is(
+  [data-testid="conversation-view"],
+  [data-testid="sidebar-split"],
+  [data-testid="overview-panel-host-gutter"],
+  [data-peek-surface]
+) :is(.text-muted-foreground, [data-testid="thinking-collapsible-trigger"], [data-testid="worked-for-collapsible"]) {
+  color: #111827 !important;
+  font-weight: 500;
+  text-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] :is(
+  [data-testid="sidebar-split"] div[role="navigation"].bg-sidebar,
+  [data-testid="sidebar-split"] :is(
+    [data-testid="new-conversation-button"],
+    [data-testid="automations-button"],
+    [data-testid="plugins-button"],
+    [data-testid="settings-button"],
+    [data-testid="conversation-row-sidebar"],
+    [data-testid="conversation-row-sidebar"] span
+  ),
+  [data-testid="breadcrumb-segment"],
+  [data-testid="overview-panel-host-gutter"],
+  [data-testid="overview-panel-host-gutter"] :is(button, a),
+  [data-peek-surface],
+  [data-peek-surface] :is(button, a),
+  [data-testid="user-message-bubble"],
+  .artifact-card,
+  .surface-composer-card,
+  .surface-composer-card :is(button, [data-lexical-editor="true"])
+) {
+  color: #050811 !important;
+  font-weight: 500;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"] :is(
+  [data-testid="sidebar-split"] div[role="navigation"].bg-sidebar,
+  [data-testid="sidebar-split"] :is(
+    [data-testid="new-conversation-button"],
+    [data-testid="automations-button"],
+    [data-testid="plugins-button"],
+    [data-testid="settings-button"],
+    [data-testid="conversation-row-sidebar"],
+    [data-testid="conversation-row-sidebar"] span
+  ),
+  [data-testid="breadcrumb-segment"],
+  [data-testid="overview-panel-host-gutter"],
+  [data-testid="overview-panel-host-gutter"] :is(button, a),
+  [data-peek-surface],
+  [data-peek-surface] :is(button, a),
+  [data-testid="user-message-bubble"],
+  .artifact-card,
+  .surface-composer-card,
+  .surface-composer-card :is(button, [data-lexical-editor="true"])
+) {
+  color: #ffffff !important;
+}
+
+/* Borderless Sheer User Message Bubble */
+html[data-agy-lg-active="true"] [data-testid="user-message-bubble"] {
+  background: var(--agy-lg-bubble-bg) !important;
+  border: none !important;
+  border-radius: 18px 18px 5px 18px !important;
+  padding: 8px 14px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Borderless Sheer Inline Artifact Cards & Changed-Files Strip */
+html[data-agy-lg-active="true"] :is(
+  body[data-agy-theme] .artifact-card,
+  body[data-agy-theme] .agy-card,
+  [data-testid="changed-files-card-header"]
+) {
+  background-color: var(--agy-lg-card-subtle-bg) !important;
+  border: none !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-agy-lg-active="true"] [data-testid="changed-files-card-review"] {
+  border-radius: 9999px !important;
+  padding-inline: 10px !important;
+  background-color: var(--agy-lg-item-hover) !important;
+  border: none !important;
+}
+
+/* Editorial Markdown Dividers, Callouts & Inline Code */
+html[data-agy-lg-active="true"] [data-markdown-root] :is(h1, h2, h3) {
+  letter-spacing: -0.02em;
+}
+
+html[data-agy-lg-active="true"] [data-markdown-root] hr {
+  border: none !important;
+  height: 1px !important;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--agy-lg-border-hairline) 15%,
+    var(--agy-lg-border-hairline) 85%,
+    transparent 100%
+  ) !important;
+  margin-block: 1.25rem !important;
+}
+
+html[data-agy-lg-active="true"] [data-markdown-root] blockquote {
+  background-color: var(--agy-lg-card-subtle-bg) !important;
+  border: none !important;
+  border-radius: 0 12px 12px 0 !important;
+  padding: 8px 14px 8px 16px !important;
+}
+
+html[data-agy-lg-active="true"] [data-markdown-root] blockquote::before {
+  background: var(--agy-lg-send-gradient) !important;
+  width: 2.5px !important;
+}
+
+html[data-agy-lg-active="true"] [data-markdown-root] code:not(pre code) {
+  background-color: var(--agy-lg-inline-code-bg) !important;
+  color: var(--agy-lg-inline-code-fg) !important;
+  border: none !important;
+  border-radius: 5px !important;
+  padding: 1.5px 5.5px !important;
+  font-weight: 500;
+}
+
+html[data-agy-lg-active="true"] :is(
+  [data-testid="thinking-collapsible-trigger"],
+  [data-testid="worked-for-collapsible"]
+) {
+  border-radius: 9px !important;
+  transition: background-color 140ms ease !important;
+}
+
+html[data-agy-lg-active="true"] :is(
+  [data-testid="thinking-collapsible-trigger"],
+  [data-testid="worked-for-collapsible"]
+):hover {
+  background-color: var(--agy-lg-item-hover) !important;
+}
+
+/* Code Blocks (.md-code-surface) & Diff Views: Borderless Translucent Surface */
+html[data-agy-lg-active="true"] [data-markdown-root] pre:has(.md-code-surface) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"] :is(
+  [data-markdown-root] .md-code-surface,
+  [data-markdown-root] pre:not(:has(.md-code-surface)),
+  pre[class*="language-"]:not(:has(.md-code-surface)),
+  .monaco-diff-editor
+) {
+  background-color: var(--agy-lg-code-bg) !important;
+  border: none !important;
+  border-radius: 14px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+  overflow: hidden;
+}
+
+/* Terminal (.xterm): NEVER clip top-left characters with border-radius; blend seamlessly into panel */
+html[data-agy-lg-active="true"] .xterm {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  text-shadow: none !important;
+  overflow: visible !important;
+}
+
+html[data-agy-lg-active="true"] .xterm .xterm-viewport,
+html[data-agy-lg-active="true"] .xterm .xterm-screen {
+  background-color: transparent !important;
+}
+
+/* Give terminal container comfortable inner padding so first row (PowerShell 7.x) never touches panel edges */
+html[data-agy-lg-active="true"] [data-side-panel-body] :has(> .xterm),
+html[data-agy-lg-active="true"] [data-testid="bottom-terminal-panel"] :has(> .xterm) {
+  background-color: transparent !important;
+  padding: 8px 12px !important;
+  box-sizing: border-box !important;
+}
+
+/* Harmonize right panel tint when hosting an active terminal so xterm canvas blends cleanly */
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"] .agy-inset-shell [data-side-panel-body]:has(.xterm) {
+  background: rgba(15, 20, 30, 0.72) !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] .agy-inset-shell [data-side-panel-body]:has(.xterm) {
+  background: rgba(246, 249, 255, 0.78) !important;
+}
+
+html[data-agy-lg-active="true"] :is(
+  [data-markdown-root] pre code,
+  code[class*="language-"]
+) {
+  background: transparent !important;
+  text-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] [data-markdown-root] pre code {
+  color: #0f172a;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. 60fps Scrolling Guardrail: Zero Per-Item Backdrop Filter
+ * -------------------------------------------------------------------------- */
+html[data-agy-lg-active="true"] :is(
+  [data-markdown-root],
+  [data-markdown-root] *,
+  [data-testid="user-message"],
+  [data-testid="user-message"] *,
+  [data-testid="conversation-row-sidebar"],
+  [data-testid="project-header"],
+  [role="treeitem"],
+  pre,
+  code
+) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}

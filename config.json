@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "enabled": true,
+  "localization": {
+    "enabled": true,
+    "autoSyncIntervalDays": 7
+  },
+  "taskbarBadge": {
+    "enabled": true
+  },
+  "imagePreview": {
+    "enabled": true,
+    "hdUploadMaxDim": 2560
+  },
+  "glass": {
+    "theme": "auto",
+    "blurPx": 22,
+    "saturation": 1.45,
+    "specularIntensity": 0.6,
+    "surfaceOpacityDark": 0.22,
+    "surfaceOpacityLight": 0.16,
+    "readingOpacityDark": 0.56,
+    "readingOpacityLight": 0.52,
+    "radiusPx": 18
+  },
+  "background": {
+    "mode": "image",
+    "imagePath": "",
+    "imagePathLight": "assets/backgrounds/12-aenami-stardust.jpg",
+    "imagePathDark": "assets/backgrounds/07-aenami-starry-mirror.jpg",
+    "position": "center center",
+    "blurPx": 0,
+    "grain": 0.008,
+    "dim": 0.20,
+    "veil": 0.08
+  }
+}
