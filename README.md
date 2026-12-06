@@ -120,9 +120,15 @@
 支持 `JPG`、`PNG`、`WebP`、`AVIF`、`GIF` 格式（单张上限 25MB），提供三种替换方式：
 
 #### 1. 切换仓库内置壁纸
-仓库默认仅内置 2 张精选壁纸，位于 `assets/backgrounds/`：
-- 浅色默认：`assets/backgrounds/12-aenami-stardust.jpg`（《Stardust》粉雪星环山丘）
-- 深色默认：`assets/backgrounds/07-aenami-starry-mirror.jpg`（《Blue Hour》星河镜水）
+仓库内置了 **5 张精选无水印壁纸**，均位于 `assets/backgrounds/`：
+
+| 推荐模式 | 文件路径 | 说明 |
+| :--- | :--- | :--- |
+| 浅色默认 | `assets/backgrounds/12-aenami-stardust.jpg` | Alena Aenami《Stardust》粉雪星环山丘 |
+| 深色默认 | `assets/backgrounds/07-aenami-starry-mirror.jpg` | Alena Aenami《Blue Hour》星河镜水 |
+| 深色 / 暮色 | `assets/backgrounds/23-aenami-close-to-the-sun.jpg` | Alena Aenami《Close to the Sun》静海孤屿灯塔夕阳 |
+| 浅色 / 晴日 | `assets/backgrounds/27-rocha-valley-of-echoes-3k.webp` | Andreas Rocha《Valley of Echoes》幽谷飞瀑与晨雾草坡（3K） |
+| 深色 / 极光 | `assets/backgrounds/28-rocha-misty-path-25k.webp` | Andreas Rocha《Misty Path》翡翠极光峡谷（2.5K） |
 
 打开根目录的 **`config.json`**，修改 `imagePathLight`（浅色模式壁纸）或 `imagePathDark`（深色模式壁纸）并保存即可 0.3 秒热生效：
 
@@ -175,5 +181,5 @@
 ## 致谢与声明
 
 - 中文词库来源：[antigravity-cn-community/Antigravity-Chinese-Localization](https://github.com/antigravity-cn-community/Antigravity-Chinese-Localization)
-- 内置默认示例壁纸（`Blue Hour` 与 `Stardust`）来自 ArtStation 艺术家 **Alena Aenami**，仅作个人桌面美化展示与非商业学习用途；版权归原作者所有，用户可按上方教程自由替换为自己的本地图片。
+- 内置精选示例壁纸来自 ArtStation 艺术家 **Alena Aenami** 与 **Andreas Rocha**，仅作个人桌面美化展示与非商业学习用途；版权归原作者所有，用户可按上方教程自由替换为自己的本地图片。
 - 本项目与 Google 无官方关联，采用 [MIT License](LICENSE) 开源。

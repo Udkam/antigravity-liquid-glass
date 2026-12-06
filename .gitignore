@@ -3,8 +3,11 @@ node_modules/
 .DS_Store
 Thumbs.db
 
-# Only track the two approved default wallpapers in Git; ignore all other local wallpapers
+# Only track the 5 user-approved curated wallpapers in Git
 assets/backgrounds/*
 !assets/backgrounds/.gitkeep
 !assets/backgrounds/07-aenami-starry-mirror.jpg
 !assets/backgrounds/12-aenami-stardust.jpg
+!assets/backgrounds/23-aenami-close-to-the-sun.jpg
+!assets/backgrounds/27-rocha-valley-of-echoes-3k.webp
+!assets/backgrounds/28-rocha-misty-path-25k.webp
