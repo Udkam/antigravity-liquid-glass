@@ -1,6 +1,6 @@
 {
   "name": "antigravity-liquid-glass",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "license": "MIT",
   "description": "Zero-intrusion Liquid Glass UI theme, Chinese localization, Windows taskbar completion badge, and HD image preview enhancer for Google Antigravity on Windows",
   "type": "module",

@@ -34,7 +34,12 @@ export function getDefaultAntigravityExePath() {
   return path.join(localAppData, 'Programs', 'antigravity', 'Antigravity.exe');
 }
 
-const HOST_LOCK_PATH = path.join(os.tmpdir(), 'antigravity-liquid-glass-host.lock.json');
+const STATE_DIR = path.join(
+  process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'),
+  'AntigravityLiquidGlass'
+);
+const HOST_LOCK_PATH = path.join(STATE_DIR, 'host.lock.json');
+const LEGACY_TEMP_LOCK_PATH = path.join(os.tmpdir(), 'antigravity-liquid-glass-host.lock.json');
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -102,10 +107,11 @@ function isPidAlive(pid) {
 }
 
 async function acquireHostLock(mode) {
+  await fs.mkdir(STATE_DIR, { recursive: true }).catch(() => {});
   try {
     const raw = await fs.readFile(HOST_LOCK_PATH, 'utf8');
     const lock = JSON.parse(raw);
-    if (lock && lock.pid && lock.pid !== process.pid && isPidAlive(lock.pid)) {
+    if (lock && lock.pid && lock.pid !== process.pid && isPidAlive(lock.pid) && lock.stopRequested !== true) {
       return { acquired: false, existingPid: lock.pid };
     }
   } catch (_) {}
@@ -270,37 +276,52 @@ async function shouldStopSupervisor() {
   try {
     const raw = await fs.readFile(HOST_LOCK_PATH, 'utf8');
     const lock = JSON.parse(raw);
-    if (!lock || lock.pid !== process.pid || lock.stopRequested === true) {
+    if (!lock) return false;
+    if (lock.stopRequested === true) return true;
+    if (lock.pid && lock.pid !== process.pid && isPidAlive(lock.pid)) {
       return true;
     }
     return false;
-  } catch (_) {
-    return true;
+  } catch (err) {
+    // If lock file was externally deleted (e.g. disk cleanup), self-heal instead of killing daemon
+    if (err && err.code === 'ENOENT') {
+      try {
+        await fs.mkdir(STATE_DIR, { recursive: true });
+        await fs.writeFile(
+          HOST_LOCK_PATH,
+          JSON.stringify({ pid: process.pid, mode: 'daemon', healedAt: new Date().toISOString() }, null, 2),
+          'utf8'
+        );
+      } catch (_) {}
+    }
+    return false;
   }
 }
 
-async function stopExistingSupervisorGracefully() {
-  try {
-    const raw = await fs.readFile(HOST_LOCK_PATH, 'utf8');
-    const lock = JSON.parse(raw);
-    if (!lock || !lock.pid || lock.pid === process.pid || !isPidAlive(lock.pid)) {
-      await fs.unlink(HOST_LOCK_PATH).catch(() => {});
-      return false;
-    }
-    await fs.writeFile(
-      HOST_LOCK_PATH,
-      JSON.stringify({ ...lock, stopRequested: true }, null, 2),
-      'utf8'
-    );
-    const deadline = Date.now() + 1500;
-    while (Date.now() < deadline && isPidAlive(lock.pid)) {
-      await sleep(100);
-    }
-    await fs.unlink(HOST_LOCK_PATH).catch(() => {});
-    return true;
-  } catch (_) {
-    return false;
+export async function stopExistingSupervisorGracefully() {
+  let stopped = false;
+  for (const lockPath of [HOST_LOCK_PATH, LEGACY_TEMP_LOCK_PATH]) {
+    try {
+      const raw = await fs.readFile(lockPath, 'utf8');
+      const lock = JSON.parse(raw);
+      if (!lock || !lock.pid || lock.pid === process.pid || !isPidAlive(lock.pid)) {
+        await fs.unlink(lockPath).catch(() => {});
+        continue;
+      }
+      await fs.writeFile(
+        lockPath,
+        JSON.stringify({ ...lock, stopRequested: true }, null, 2),
+        'utf8'
+      );
+      const deadline = Date.now() + 2000;
+      while (Date.now() < deadline && isPidAlive(lock.pid)) {
+        await sleep(100);
+      }
+      await fs.unlink(lockPath).catch(() => {});
+      stopped = true;
+    } catch (_) {}
   }
+  return stopped;
 }
 
 async function runOneShotRestore({ uiAlert = false } = {}) {
@@ -652,7 +673,7 @@ async function runDaemonLoop() {
 
       let lastTargetPollAt = Date.now();
       while (!shuttingDown) {
-        await sleep(340);
+        await sleep(320);
         if (shuttingDown || (await shouldStopSupervisor())) break;
 
         let currentFingerprint = lastFingerprint;
@@ -661,12 +682,17 @@ async function runDaemonLoop() {
         } catch (_) {}
 
         const fingerprintChanged = Boolean(currentFingerprint && currentFingerprint !== lastFingerprint);
-        if (!fingerprintChanged && Date.now() - lastTargetPollAt < 1400) {
+        if (!fingerprintChanged && Date.now() - lastTargetPollAt < 650) {
           continue;
         }
         lastTargetPollAt = Date.now();
 
-        const live = await discoverActiveCdpTargets();
+        let live = null;
+        try {
+          live = await discoverActiveCdpTargets();
+        } catch (_) {
+          live = null;
+        }
         if (!live) {
           console.log('[host:daemon] Antigravity session closed; returning to idle standby.');
           break;
@@ -681,9 +707,11 @@ async function runDaemonLoop() {
             });
           } catch (_) {}
         } else {
-          await applyPayloadsToTargets(live.safeTargets, cachedPayloads, lastFingerprint, {
-            force: false,
-          });
+          try {
+            await applyPayloadsToTargets(live.safeTargets, cachedPayloads, lastFingerprint, {
+              force: false,
+            });
+          } catch (_) {}
         }
       }
     }

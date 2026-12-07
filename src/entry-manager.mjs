@@ -4,7 +4,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { getDefaultAntigravityExePath, main as runHostMain } from './host.mjs';
+import {
+  getDefaultAntigravityExePath,
+  main as runHostMain,
+  stopExistingSupervisorGracefully,
+} from './host.mjs';
 
 const execFileAsync = promisify(execFile);
 const __filename = fileURLToPath(import.meta.url);
@@ -22,6 +26,11 @@ export const BACKUP_STATE_PATH = path.join(
   process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'),
   'AntigravityLiquidGlass',
   'entry-backup.json'
+);
+export const NODE_PATH_CACHE = path.join(
+  process.env.LOCALAPPDATA || path.join(os.homedir(), 'AppData', 'Local'),
+  'AntigravityLiquidGlass',
+  'node-path.txt'
 );
 
 export const LEGACY_SHORTCUT_NAMES = [
@@ -89,6 +98,15 @@ export async function installStockEntryIntegration({
     const raw = await fs.readFile(BACKUP_STATE_PATH, 'utf8');
     existingBackup = JSON.parse(raw) || {};
   } catch (_) {}
+
+  // Persist current Node.js executable path in LOCALAPPDATA so silent VBS daemon
+  // always finds node.exe even if Winlogon/CIM PATH differs from interactive shells.
+  await fs.mkdir(path.dirname(NODE_PATH_CACHE), { recursive: true });
+  await fs.writeFile(NODE_PATH_CACHE, `${process.execPath}\n`, 'utf8');
+
+  if (startDaemon) {
+    await stopExistingSupervisorGracefully().catch(() => {});
+  }
 
   const psScript = `
 Add-Type -TypeDefinition @"
