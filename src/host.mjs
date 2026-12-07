@@ -19,6 +19,7 @@ import {
   buildRestoreExpression,
   computeHotReloadFingerprint,
   loadConfig,
+  mergeConfigPatch,
   prepareRuntimePayloads,
 } from './theme-runtime.mjs';
 
@@ -200,6 +201,45 @@ async function waitForActiveCdp({ timeoutMs = 25000, pollIntervalMs = 250 } = {}
     await sleep(pollIntervalMs);
   }
   return await discoverActiveCdpTargets();
+}
+
+/**
+ * Zero-port config write-back bridge:
+ * Polls workbench targets for pending patches queued by the in-app Control Panel (Alt+G),
+ * safely merges & validates them via mergeConfigPatch(), writes config.json, and clears the queue.
+ */
+export async function flushPendingConfigPatchFromTargets(
+  safeTargets,
+  configPath = DEFAULT_CONFIG_PATH
+) {
+  let wroteConfig = false;
+  for (const entry of safeTargets) {
+    if (entry.role !== 'workbench') continue;
+    try {
+      const pending = await evaluateInTarget(
+        entry.target,
+        '(function(){ const p = typeof window !== "undefined" ? window.__agyLgPendingConfigPatch : null; return (p && typeof p === "object" && p.patch) ? p : null; })()',
+        { timeoutMs: 2500 }
+      );
+      if (!pending || !pending.patch) continue;
+
+      let existing = {};
+      try {
+        existing = JSON.parse(await fs.readFile(configPath, 'utf8'));
+      } catch (_) {}
+
+      const merged = mergeConfigPatch(existing, pending.patch);
+      await fs.writeFile(configPath, `${JSON.stringify(merged, null, 2)}\n`, 'utf8');
+      wroteConfig = true;
+
+      await evaluateInTarget(
+        entry.target,
+        `(function(){ if (window.__agyLgPendingConfigPatch && window.__agyLgPendingConfigPatch.seq === ${JSON.stringify(pending.seq)}) { delete window.__agyLgPendingConfigPatch; } return true; })()`,
+        { timeoutMs: 2500 }
+      ).catch(() => {});
+    } catch (_) {}
+  }
+  return wroteConfig;
 }
 
 /**
@@ -525,7 +565,7 @@ async function runSupervisorLoop({ managedLaunch = false, uiAlert = false } = {}
       }
 
       const fingerprintChanged = currentFingerprint !== lastFingerprint;
-      const shouldPollTargets = fingerprintChanged || Date.now() - lastTargetPollAt >= 1400;
+      const shouldPollTargets = fingerprintChanged || Date.now() - lastTargetPollAt >= 650;
 
       if (!shouldPollTargets) {
         continue;
@@ -549,7 +589,17 @@ async function runSupervisorLoop({ managedLaunch = false, uiAlert = false } = {}
 
       consecutiveDeadChecks = 0;
 
-      if (fingerprintChanged) {
+      // Flush any pending in-app Control Panel (Alt+G) config patch before reload check
+      let effectiveChanged = fingerprintChanged;
+      const panelSaved = await flushPendingConfigPatchFromTargets(live.safeTargets);
+      if (panelSaved) {
+        try {
+          currentFingerprint = await computeHotReloadFingerprint();
+          effectiveChanged = currentFingerprint !== lastFingerprint;
+        } catch (_) {}
+      }
+
+      if (effectiveChanged) {
         try {
           cachedPayloads = await prepareRuntimePayloads();
           if (cachedPayloads.warning) {
@@ -698,7 +748,16 @@ async function runDaemonLoop() {
           break;
         }
 
-        if (fingerprintChanged || !cachedPayloads) {
+        let effectiveChanged = fingerprintChanged;
+        try {
+          const panelSaved = await flushPendingConfigPatchFromTargets(live.safeTargets);
+          if (panelSaved) {
+            currentFingerprint = await computeHotReloadFingerprint();
+            effectiveChanged = Boolean(currentFingerprint && currentFingerprint !== lastFingerprint);
+          }
+        } catch (_) {}
+
+        if (effectiveChanged || !cachedPayloads) {
           try {
             cachedPayloads = await prepareRuntimePayloads();
             lastFingerprint = currentFingerprint;

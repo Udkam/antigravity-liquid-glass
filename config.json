@@ -12,6 +12,15 @@
     "enabled": true,
     "hdUploadMaxDim": 2560
   },
+  "layout": {
+    "contentMaxWidthPx": 0,
+    "zenMode": false
+  },
+  "typography": {
+    "fontFamily": "",
+    "monoFontFamily": "",
+    "fontSizePx": 0
+  },
   "glass": {
     "theme": "auto",
     "blurPx": 22,

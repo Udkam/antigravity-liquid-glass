@@ -30,7 +30,9 @@ import {
   buildInspectDomExpression,
   buildRestoreExpression,
   computeHotReloadFingerprint,
+  listAvailableWallpapers,
   loadConfig,
+  mergeConfigPatch,
   normalizeConfig,
 } from '../src/theme-runtime.mjs';
 
@@ -59,6 +61,15 @@ test('config.json loads cleanly and normalizeConfig clamps out-of-range inputs s
       dim: 4,
       veil: -1,
     },
+    layout: {
+      contentMaxWidthPx: 9999,
+      zenMode: true,
+    },
+    typography: {
+      fontFamily: '"HarmonyOS Sans SC"; body { color: red }',
+      monoFontFamily: '"JetBrains Mono"\n}',
+      fontSizePx: 99,
+    },
   });
 
   assert.equal(dirty.enabled, true);
@@ -72,6 +83,28 @@ test('config.json loads cleanly and normalizeConfig clamps out-of-range inputs s
   assert.ok(!dirty.background.position.includes('}'));
   assert.equal(dirty.background.dim, 0.95);
   assert.equal(dirty.background.veil, 0);
+  assert.equal(dirty.layout.contentMaxWidthPx, 1600);
+  assert.equal(dirty.layout.zenMode, true);
+  assert.ok(!dirty.typography.fontFamily.includes(';'));
+  assert.ok(!dirty.typography.fontFamily.includes('{'));
+  assert.ok(!dirty.typography.monoFontFamily.includes('}'));
+  assert.equal(dirty.typography.fontSizePx, 20);
+
+  const patched = mergeConfigPatch(diskConfig, {
+    layout: { contentMaxWidthPx: 1160, zenMode: true },
+    typography: { fontFamily: '"MiSans", sans-serif', fontSizePx: 15 },
+    background: { dim: 0.28 },
+  });
+  assert.equal(patched.layout.contentMaxWidthPx, 1160);
+  assert.equal(patched.layout.zenMode, true);
+  assert.equal(patched.typography.fontFamily, '"MiSans", sans-serif');
+  assert.equal(patched.typography.fontSizePx, 15);
+  assert.equal(patched.background.dim, 0.28);
+  assert.equal(patched.glass.blurPx, diskConfig.glass.blurPx);
+
+  const wallpapers = await listAvailableWallpapers();
+  assert.ok(wallpapers.length >= 2);
+  assert.ok(wallpapers.every((w) => w.startsWith('assets/backgrounds/')));
 
   const varsCss = buildDynamicVarsCss(diskConfig);
   assert.match(varsCss, /--agy-lg-blur:\s*22px;/);
@@ -489,10 +522,14 @@ test('injection and restore expressions mount theme + reversible i18n and cleanl
   assert.equal(pluginRes.themeEnabled, false);
   assert.equal(documentMock.getElementById('agy-lg-backdrop'), null);
 
-  // 2) Workbench target receives Liquid Glass DOM + Reversible Localization
+  // 2) Workbench target receives Liquid Glass DOM + Control Panel + Reversible Localization
   const wbExpr = buildInjectionExpression({
     config,
     cssText: '#agy-lg-backdrop { position: fixed; }',
+    effectiveBgMode: 'image',
+    backgroundDataUrlDark: 'data:image/jpeg;base64,AAAA',
+    backgroundDataUrlLight: 'data:image/jpeg;base64,BBBB',
+    availableWallpapers: ['assets/backgrounds/07-aenami-starry-mirror.jpg'],
     i18nBundleCode: miniBundle,
     targetRole: 'workbench',
   });
@@ -500,25 +537,32 @@ test('injection and restore expressions mount theme + reversible i18n and cleanl
   const wbRes = vm.runInNewContext(wbExpr, sandbox);
   assert.equal(wbRes.ok, true);
   assert.equal(wbRes.mode, 'dark');
+  assert.equal(wbRes.controlPanel.mounted, true);
   assert.equal(htmlEl.getAttribute('data-agy-lg-active'), 'true');
   assert.equal(htmlEl.getAttribute('data-agy-lg-mode'), 'dark');
   assert.ok(documentMock.getElementById('agy-lg-style'));
   assert.ok(documentMock.getElementById('agy-lg-vars'));
   assert.ok(documentMock.getElementById('agy-lg-backdrop'));
+  assert.ok(documentMock.getElementById('agy-lg-backdrop-photo-a'));
+  assert.ok(documentMock.getElementById('agy-lg-backdrop-photo-b'));
+  assert.ok(documentMock.getElementById('agy-lg-panel-backdrop'));
+  assert.ok(documentMock.getElementById('agy-lg-zen-pill'));
   assert.equal(btnText.nodeValue, '取消');
   assert.equal(btnEl.getAttribute('aria-label'), '切换开发者工具');
 
-  // 3) Stock restore cleanly removes theme nodes and rolls text/attributes back to English
+  // 3) Stock restore cleanly removes theme + control panel nodes and rolls text/attributes back to English
   const restoreExpr = buildRestoreExpression();
   validateJsSyntax(restoreExpr, 'restore.js');
   const restoreRes = vm.runInNewContext(restoreExpr, sandbox);
   assert.equal(restoreRes.ok, true);
-  assert.equal(restoreRes.removedNodes, 3);
+  assert.equal(restoreRes.removedNodes, 5);
   assert.equal(restoreRes.i18n.restoredTexts, 1);
   assert.equal(restoreRes.i18n.restoredAttrs, 1);
   assert.equal(documentMock.getElementById('agy-lg-style'), null);
   assert.equal(documentMock.getElementById('agy-lg-vars'), null);
   assert.equal(documentMock.getElementById('agy-lg-backdrop'), null);
+  assert.equal(documentMock.getElementById('agy-lg-panel-backdrop'), null);
+  assert.equal(documentMock.getElementById('agy-lg-zen-pill'), null);
   assert.equal(htmlEl.getAttribute('data-agy-lg-active'), null);
   assert.equal(btnText.nodeValue, 'Cancel');
   assert.equal(btnEl.getAttribute('aria-label'), 'Toggle Developer Tools');

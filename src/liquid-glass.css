@@ -309,7 +309,8 @@ html[data-agy-lg-active="true"] body[data-has-browser-hole="true"] :is(
   transform: translateZ(0);
 }
 
-#agy-lg-backdrop-photo {
+#agy-lg-backdrop-photo,
+.agy-lg-backdrop-photo {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -319,6 +320,16 @@ html[data-agy-lg-active="true"] body[data-has-browser-hole="true"] :is(
   object-position: var(--agy-lg-bg-position, center center);
   filter: blur(var(--agy-lg-bg-blur, 0px));
   transform: scale(1.01) translateZ(0);
+  transition: opacity 320ms var(--agy-lg-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  will-change: opacity;
+}
+
+.agy-lg-backdrop-photo[data-layer-active="false"] {
+  opacity: 0;
+}
+
+.agy-lg-backdrop-photo[data-layer-active="true"] {
+  opacity: 1;
 }
 
 /* Minimal Atmospheric Veil: preserves full wallpaper vibrancy without washing it out */
@@ -1059,6 +1070,327 @@ html[data-agy-lg-active="true"] :is(
 
 html[data-agy-lg-active="true"][data-agy-lg-mode="light"] [data-markdown-root] pre code {
   color: #0f172a;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Wide Reading Mode, Custom Typography & Zen Mode (v1.3)
+ * -------------------------------------------------------------------------- */
+html[data-agy-lg-active="true"][data-agy-lg-wide="true"] body[data-agy-theme] {
+  --max-conversation-width: var(--agy-lg-content-max-width, 960px) !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-font="custom"] body[data-agy-theme],
+html[data-agy-lg-active="true"][data-agy-lg-font="custom"] body[data-agy-theme] :where(.font-sans, p, li, h1, h2, h3, h4, button, input, textarea) {
+  font-family: var(--agy-lg-font-family) !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mono="custom"] body[data-agy-theme] :where(code, pre, kbd, samp, .font-mono, .code-block, .monaco-editor, .xterm) {
+  font-family: var(--agy-lg-mono-font-family) !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-fontsize="custom"] [data-main-content-body="true"] [data-markdown-root] :is(p, li) {
+  font-size: var(--agy-lg-font-size, 15px) !important;
+  line-height: 1.72 !important;
+}
+
+/* Zen Focus Mode (Alt+Z): hide sidebar, floating left chrome & overview rail for distraction-free reading */
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] [data-testid="sidebar-split"] > :nth-child(1),
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] [data-testid="sidebar-split"] > :nth-child(2),
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] .agy-inset-shell > div:has([data-testid="sidebar-toggle"]),
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] .agy-inset-shell > div:has([data-testid="app-icon-new-conversation-button"]),
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] [data-testid="overview-panel-host-gutter"],
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] .agy-inset-shell [data-peek-surface] {
+  display: none !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] [data-main-content-header="true"] {
+  opacity: 0.35;
+  padding-left: 16px !important;
+  transition: opacity 180ms ease;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] [data-main-content-header="true"]:hover {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+ * 6. In-App Liquid Glass Quick Control Panel (Alt+G) & Toast
+ * -------------------------------------------------------------------------- */
+#agy-lg-panel-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483600;
+  background: rgba(4, 8, 18, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 20px;
+  box-sizing: border-box;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--agy-lg-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+#agy-lg-panel-backdrop[data-open="true"] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#agy-lg-panel {
+  width: 372px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  border-radius: 20px;
+  padding: 18px 18px 16px;
+  box-sizing: border-box;
+  background: rgba(12, 17, 30, 0.90);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 28px 72px -12px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(36px) saturate(1.4);
+  -webkit-backdrop-filter: blur(36px) saturate(1.4);
+  font-family: "Segoe UI", "Microsoft YaHei UI", system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+  text-shadow: none !important;
+  transform: translateX(18px) scale(0.98);
+  transition: transform 220ms var(--agy-lg-ease, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+#agy-lg-panel-backdrop[data-open="true"] #agy-lg-panel {
+  transform: translateX(0) scale(1);
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] #agy-lg-panel {
+  background: rgba(248, 251, 255, 0.93);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
+  box-shadow: 0 28px 72px -12px rgba(15, 32, 68, 0.24);
+}
+
+#agy-lg-panel * {
+  text-shadow: none !important;
+  box-sizing: border-box;
+}
+
+#agy-lg-panel .agy-p-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+#agy-lg-panel .agy-p-title {
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+#agy-lg-panel .agy-p-sub {
+  font-size: 11px;
+  opacity: 0.65;
+  margin-top: 1px;
+}
+
+#agy-lg-panel .agy-p-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(148, 163, 184, 0.16);
+  color: inherit;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#agy-lg-panel .agy-p-close:hover {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+#agy-lg-panel .agy-p-sec {
+  margin-top: 13px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+#agy-lg-panel .agy-p-sec-title {
+  font-size: 11.5px;
+  font-weight: 650;
+  opacity: 0.72;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#agy-lg-panel .agy-p-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+#agy-lg-panel .agy-p-row:last-child {
+  margin-bottom: 0;
+}
+
+#agy-lg-panel .agy-p-val {
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  opacity: 0.8;
+  min-width: 44px;
+  text-align: right;
+}
+
+#agy-lg-panel input[type="range"] {
+  flex: 1;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+#agy-lg-panel select,
+#agy-lg-panel input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(148, 163, 184, 0.12);
+  color: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="dark"] #agy-lg-panel select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] #agy-lg-panel select option {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+#agy-lg-panel .agy-p-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+#agy-lg-panel .agy-p-btn {
+  padding: 5px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(148, 163, 184, 0.14);
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+#agy-lg-panel .agy-p-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.48);
+}
+
+#agy-lg-panel .agy-p-btn[data-active="true"] {
+  background: rgba(56, 189, 248, 0.28);
+  border-color: rgba(56, 189, 248, 0.72);
+  font-weight: 600;
+}
+
+#agy-lg-panel .agy-p-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 5px 0;
+  cursor: pointer;
+}
+
+#agy-lg-panel .agy-p-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: #38bdf8;
+  cursor: pointer;
+}
+
+#agy-lg-panel .agy-p-status {
+  margin-top: 10px;
+  font-size: 11px;
+  opacity: 0.72;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Subtle bottom-right toast for Alt+] / Alt+[ / Alt+Z / Alt+G feedback */
+#agy-lg-toast {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 2147483610;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(12, 17, 30, 0.88);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  font-size: 12.5px;
+  font-weight: 500;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 180ms ease, transform 180ms ease;
+  text-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] #agy-lg-toast {
+  background: rgba(248, 251, 255, 0.92);
+  color: #0f172a;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+#agy-lg-toast[data-show="true"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Subtle floating button in Zen Mode to exit without memorizing shortcut */
+#agy-lg-zen-pill {
+  position: fixed;
+  top: 10px;
+  right: 128px;
+  z-index: 2147483590;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(12, 17, 30, 0.62);
+  color: #f8fafc;
+  font-size: 11.5px;
+  cursor: pointer;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  display: none;
+  text-shadow: none !important;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-mode="light"] #agy-lg-zen-pill {
+  background: rgba(248, 251, 255, 0.72);
+  color: #0f172a;
+}
+
+html[data-agy-lg-active="true"][data-agy-lg-zen="true"] #agy-lg-zen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 /* --------------------------------------------------------------------------

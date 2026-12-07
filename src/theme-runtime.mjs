@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_BUNDLE_PATH, buildLocalizationBundle } from './i18n/build-bundle.mjs';
+import { buildControlPanelRuntimeSource } from './control-panel.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,6 +11,7 @@ const __dirname = path.dirname(__filename);
 export const PROJECT_ROOT = path.resolve(__dirname, '..');
 export const DEFAULT_CONFIG_PATH = path.join(PROJECT_ROOT, 'config.json');
 export const DEFAULT_CSS_PATH = path.join(__dirname, 'liquid-glass.css');
+export const DEFAULT_CONTROL_PANEL_PATH = path.join(__dirname, 'control-panel.mjs');
 
 export const DEFAULT_CONFIG = Object.freeze({
   schemaVersion: 1,
@@ -47,6 +49,15 @@ export const DEFAULT_CONFIG = Object.freeze({
     dim: 0.14,
     veil: 0.24,
   }),
+  layout: Object.freeze({
+    contentMaxWidthPx: 0,
+    zenMode: false,
+  }),
+  typography: Object.freeze({
+    fontFamily: '',
+    monoFontFamily: '',
+    fontSizePx: 0,
+  }),
 });
 
 const MIME_BY_EXT = Object.freeze({
@@ -75,6 +86,12 @@ function sanitizeCssPosition(value) {
     : DEFAULT_CONFIG.background.position;
 }
 
+function sanitizeFontFamily(value) {
+  if (typeof value !== 'string') return '';
+  const cleaned = value.replace(/[;{}<>`\r\n]/g, '').trim();
+  return cleaned.slice(0, 160);
+}
+
 /**
  * Parse and clamp raw config object into a guaranteed safe runtime schema.
  */
@@ -85,11 +102,25 @@ export function normalizeConfig(raw = {}) {
   const imgPrev = src.imagePreview && typeof src.imagePreview === 'object' ? src.imagePreview : {};
   const glass = src.glass && typeof src.glass === 'object' ? src.glass : {};
   const bg = src.background && typeof src.background === 'object' ? src.background : {};
+  const layout = src.layout && typeof src.layout === 'object' ? src.layout : {};
+  const typo = src.typography && typeof src.typography === 'object' ? src.typography : {};
 
   const theme = ['auto', 'dark', 'light'].includes(glass.theme) ? glass.theme : 'auto';
   const bgMode = ['ambient', 'aurora-ribbons', 'image'].includes(bg.mode)
     ? bg.mode
     : 'ambient';
+
+  const rawWidth = Number(layout.contentMaxWidthPx);
+  const contentMaxWidthPx =
+    Number.isFinite(rawWidth) && rawWidth > 0
+      ? Math.round(clampNumber(rawWidth, 0, 720, 1600))
+      : 0;
+
+  const rawFontSize = Number(typo.fontSizePx);
+  const fontSizePx =
+    Number.isFinite(rawFontSize) && rawFontSize > 0
+      ? Math.round(clampNumber(rawFontSize, 0, 12, 20))
+      : 0;
 
   return {
     schemaVersion: 1,
@@ -167,7 +198,56 @@ export function normalizeConfig(raw = {}) {
       dim: clampNumber(bg.dim, DEFAULT_CONFIG.background.dim, 0, 0.95),
       veil: clampNumber(bg.veil, DEFAULT_CONFIG.background.veil, 0, 0.95),
     },
+    layout: {
+      contentMaxWidthPx,
+      zenMode:
+        typeof layout.zenMode === 'boolean' ? layout.zenMode : DEFAULT_CONFIG.layout.zenMode,
+    },
+    typography: {
+      fontFamily: sanitizeFontFamily(typo.fontFamily),
+      monoFontFamily: sanitizeFontFamily(typo.monoFontFamily),
+      fontSizePx,
+    },
   };
+}
+
+/**
+ * Safely deep-merge an incoming partial patch (e.g. from the Alt+G Control Panel)
+ * onto an existing config and clamp/sanitize through normalizeConfig().
+ */
+export function mergeConfigPatch(currentConfig = {}, patch = {}) {
+  const base = normalizeConfig(currentConfig);
+  const src = patch && typeof patch === 'object' && !Array.isArray(patch) ? patch : {};
+  const mergeObj = (a, b) =>
+    b && typeof b === 'object' && !Array.isArray(b) ? { ...a, ...b } : a;
+
+  return normalizeConfig({
+    ...base,
+    enabled: typeof src.enabled === 'boolean' ? src.enabled : base.enabled,
+    localization: mergeObj(base.localization, src.localization),
+    taskbarBadge: mergeObj(base.taskbarBadge, src.taskbarBadge),
+    imagePreview: mergeObj(base.imagePreview, src.imagePreview),
+    glass: mergeObj(base.glass, src.glass),
+    background: mergeObj(base.background, src.background),
+    layout: mergeObj(base.layout, src.layout),
+    typography: mergeObj(base.typography, src.typography),
+  });
+}
+
+/**
+ * List available wallpaper image files under assets/backgrounds/ as POSIX relative paths.
+ */
+export async function listAvailableWallpapers(projectRoot = PROJECT_ROOT) {
+  const bgDir = path.join(projectRoot, 'assets', 'backgrounds');
+  try {
+    const entries = await fs.readdir(bgDir, { withFileTypes: true });
+    return entries
+      .filter((ent) => ent.isFile() && Boolean(MIME_BY_EXT[path.extname(ent.name).toLowerCase()]))
+      .map((ent) => `assets/backgrounds/${ent.name}`)
+      .sort((a, b) => a.localeCompare(b));
+  } catch (_) {
+    return [];
+  }
 }
 
 /**
@@ -282,8 +362,10 @@ export async function resolveBackgroundAsset(config, projectRoot = PROJECT_ROOT)
 export function buildDynamicVarsCss(config) {
   const g = config.glass;
   const b = config.background;
+  const l = config.layout || DEFAULT_CONFIG.layout;
+  const t = config.typography || DEFAULT_CONFIG.typography;
 
-  return [
+  const lines = [
     ':root, html[data-agy-lg-active="true"] {',
     `  --agy-lg-blur: ${g.blurPx}px;`,
     `  --agy-lg-sat: ${g.saturation};`,
@@ -298,8 +380,21 @@ export function buildDynamicVarsCss(config) {
     `  --agy-lg-bg-grain: ${b.grain};`,
     `  --agy-lg-bg-dim: ${b.dim};`,
     `  --agy-lg-bg-veil: ${b.veil};`,
-    '}',
-  ].join('\n');
+  ];
+  if (l.contentMaxWidthPx > 0) {
+    lines.push(`  --agy-lg-content-max-width: ${l.contentMaxWidthPx}px;`);
+  }
+  if (t.fontFamily) {
+    lines.push(`  --agy-lg-font-family: ${t.fontFamily};`);
+  }
+  if (t.monoFontFamily) {
+    lines.push(`  --agy-lg-mono-font-family: ${t.monoFontFamily};`);
+  }
+  if (t.fontSizePx > 0) {
+    lines.push(`  --agy-lg-font-size: ${t.fontSizePx}px;`);
+  }
+  lines.push('}');
+  return lines.join('\n');
 }
 
 function toSafeJsLiteral(value) {
@@ -345,6 +440,16 @@ export async function computeHotReloadFingerprint({
     hash.update(`\nbundle:${bst.size}:${bst.mtimeMs}`);
   } catch (_) {}
 
+  try {
+    const pst = await fs.stat(DEFAULT_CONTROL_PANEL_PATH);
+    hash.update(`\npanel:${pst.size}:${pst.mtimeMs}`);
+  } catch (_) {}
+
+  try {
+    const wps = await listAvailableWallpapers(projectRoot);
+    hash.update(`\nwallpapers:${wps.join('|')}`);
+  } catch (_) {}
+
   return hash.digest('hex');
 }
 
@@ -373,6 +478,7 @@ export function buildInjectionExpression({
   backgroundDataUrlLight = null,
   backgroundDataUrlDark = null,
   i18nBundleCode = '',
+  availableWallpapers = [],
   targetRole = 'workbench',
 }) {
   const normalized = normalizeConfig(config);
@@ -400,6 +506,8 @@ export function buildInjectionExpression({
         : null,
     cssText: targetRole === 'workbench' && normalized.enabled ? cssText : '',
     varsCss: targetRole === 'workbench' && normalized.enabled ? varsCss : '',
+    currentConfig: targetRole === 'workbench' ? normalized : null,
+    availableWallpapers: targetRole === 'workbench' ? availableWallpapers : [],
     targetRole,
   });
 
@@ -407,6 +515,10 @@ export function buildInjectionExpression({
   const i18nRunnerSource = shouldEmbedI18n
     ? `function runOfflineLocalizationBundle() {\n${i18nBundleCode}\n}`
     : 'function runOfflineLocalizationBundle() {}';
+  const controlPanelSource =
+    targetRole === 'workbench'
+      ? buildControlPanelRuntimeSource()
+      : 'function mountOrUpdateControlPanel() { return null; } function teardownControlPanel() {}';
 
   return `(function () {
   'use strict';
@@ -416,6 +528,7 @@ export function buildInjectionExpression({
 
   const payload = ${payloadLiteral};
   ${i18nRunnerSource}
+  ${controlPanelSource}
 
   function detectHostColorMode(preference) {
     if (preference === 'dark' || preference === 'light') return preference;
@@ -503,18 +616,33 @@ export function buildInjectionExpression({
       }
       backdrop.setAttribute('data-bg-mode', payload.effectiveBgMode);
 
-      let photo = document.getElementById('agy-lg-backdrop-photo');
-      if (payload.effectiveBgMode === 'image') {
-        if (!photo || photo.tagName !== 'IMG') {
-          if (photo && photo.parentNode) photo.parentNode.removeChild(photo);
-          photo = document.createElement('img');
-          photo.id = 'agy-lg-backdrop-photo';
-          photo.setAttribute('alt', '');
-          photo.setAttribute('decoding', 'async');
-          backdrop.appendChild(photo);
+      // Remove any legacy single-layer image element if upgrading from v1.2.x
+      const legacyPhoto = document.getElementById('agy-lg-backdrop-photo');
+      if (legacyPhoto && legacyPhoto.parentNode) legacyPhoto.parentNode.removeChild(legacyPhoto);
+
+      const ensurePhotoLayer = function (id, defaultActive) {
+        let img = document.getElementById(id);
+        if (!img || img.tagName !== 'IMG') {
+          if (img && img.parentNode) img.parentNode.removeChild(img);
+          img = document.createElement('img');
+          img.id = id;
+          img.setAttribute('class', 'agy-lg-backdrop-photo');
+          img.setAttribute('alt', '');
+          img.setAttribute('decoding', 'async');
+          img.setAttribute('data-layer-active', defaultActive ? 'true' : 'false');
+          backdrop.appendChild(img);
         }
-      } else if (photo && photo.parentNode) {
-        photo.parentNode.removeChild(photo);
+        return img;
+      };
+
+      if (payload.effectiveBgMode === 'image') {
+        ensurePhotoLayer('agy-lg-backdrop-photo-a', true);
+        ensurePhotoLayer('agy-lg-backdrop-photo-b', false);
+      } else {
+        ['agy-lg-backdrop-photo-a', 'agy-lg-backdrop-photo-b'].forEach(function (id) {
+          const n = document.getElementById(id);
+          if (n && n.parentNode) n.parentNode.removeChild(n);
+        });
       }
       return backdrop;
     };
@@ -524,6 +652,53 @@ export function buildInjectionExpression({
     } else {
       document.addEventListener('DOMContentLoaded', ensureBackdrop, { once: true });
     }
+
+    let bgCrossFadeSeq = 0;
+
+    const applyWallpaperCrossFade = function (wantedUrl) {
+      if (!wantedUrl) return;
+      const photoA = document.getElementById('agy-lg-backdrop-photo-a');
+      const photoB = document.getElementById('agy-lg-backdrop-photo-b');
+      if (!photoA || !photoB) return;
+
+      const activeLayer = photoB.getAttribute('data-layer-active') === 'true' ? photoB : photoA;
+      const standbyLayer = activeLayer === photoA ? photoB : photoA;
+
+      if (activeLayer.getAttribute('src') === wantedUrl) {
+        return;
+      }
+
+      // First-time mount (active layer empty): paint immediately without waiting
+      if (!activeLayer.getAttribute('src')) {
+        activeLayer.setAttribute('src', wantedUrl);
+        activeLayer.setAttribute('data-layer-active', 'true');
+        standbyLayer.setAttribute('data-layer-active', 'false');
+        return;
+      }
+
+      // Smooth 320ms dual-buffer cross-fade: preload on standby layer, then flip active flags
+      const mySeq = ++bgCrossFadeSeq;
+      const commitSwap = function () {
+        if (mySeq !== bgCrossFadeSeq) return;
+        standbyLayer.setAttribute('data-layer-active', 'true');
+        activeLayer.setAttribute('data-layer-active', 'false');
+      };
+
+      if (standbyLayer.getAttribute('src') === wantedUrl) {
+        commitSwap();
+        return;
+      }
+
+      standbyLayer.setAttribute('src', wantedUrl);
+      if (typeof standbyLayer.decode === 'function') {
+        Promise.resolve(standbyLayer.decode()).then(commitSwap, commitSwap);
+      } else if (typeof standbyLayer.addEventListener === 'function') {
+        standbyLayer.addEventListener('load', commitSwap, { once: true });
+        standbyLayer.addEventListener('error', commitSwap, { once: true });
+      } else {
+        commitSwap();
+      }
+    };
 
     const syncMode = function () {
       if (!document.documentElement) return 'dark';
@@ -536,11 +711,10 @@ export function buildInjectionExpression({
       if (document.documentElement.getAttribute('data-agy-lg-mode') !== mode) {
         document.documentElement.setAttribute('data-agy-lg-mode', mode);
       }
-      const photo = document.getElementById('agy-lg-backdrop-photo');
-      if (photo && rt) {
+      if (rt) {
         const wantedUrl = mode === 'light' ? rt.lightBgSrc : rt.darkBgSrc;
-        if (wantedUrl && photo.getAttribute('src') !== wantedUrl) {
-          photo.setAttribute('src', wantedUrl);
+        if (wantedUrl) {
+          applyWallpaperCrossFade(wantedUrl);
         }
       }
       return mode;
@@ -1037,10 +1211,13 @@ export function buildInjectionExpression({
   let activeMode = null;
   let badgeState = null;
   let imagePreviewState = null;
+  let controlPanelState = null;
   if (payload.targetRole === 'workbench') {
     if (payload.themeEnabled) {
       activeMode = mountOrUpdateThemeLayer();
+      controlPanelState = mountOrUpdateControlPanel(payload);
     } else {
+      teardownControlPanel();
       teardownThemeLayer();
     }
 
@@ -1074,6 +1251,7 @@ export function buildInjectionExpression({
     bgMode: payload.effectiveBgMode,
     taskbarBadge: badgeState,
     imagePreview: imagePreviewState,
+    controlPanel: controlPanelState,
     i18nStatus,
   };
 })();`;
@@ -1109,7 +1287,14 @@ export function buildRestoreExpression() {
   }
   delete window.__agyLgImagePreview;
 
-  ['agy-lg-style', 'agy-lg-vars', 'agy-lg-backdrop'].forEach(function (id) {
+  if (window.__agyLgControlPanel && typeof window.__agyLgControlPanel.dispose === 'function') {
+    try { window.__agyLgControlPanel.dispose(); } catch (_) {}
+  }
+  delete window.__agyLgControlPanel;
+  delete window.__agyLgPendingConfigPatch;
+  delete window.__agyLgPatchSeqCounter;
+
+  ['agy-lg-style', 'agy-lg-vars', 'agy-lg-backdrop', 'agy-lg-panel-backdrop', 'agy-lg-toast', 'agy-lg-zen-pill'].forEach(function (id) {
     const el = document.getElementById(id);
     if (el && el.parentNode) {
       el.parentNode.removeChild(el);
@@ -1118,8 +1303,31 @@ export function buildRestoreExpression() {
   });
 
   if (document.documentElement) {
-    document.documentElement.removeAttribute('data-agy-lg-active');
-    document.documentElement.removeAttribute('data-agy-lg-mode');
+    [
+      'data-agy-lg-active',
+      'data-agy-lg-mode',
+      'data-agy-lg-zen',
+      'data-agy-lg-wide',
+      'data-agy-lg-font',
+      'data-agy-lg-mono',
+      'data-agy-lg-fontsize',
+    ].forEach(function (attr) {
+      document.documentElement.removeAttribute(attr);
+    });
+    if (document.documentElement.style && typeof document.documentElement.style.removeProperty === 'function') {
+      [
+        '--agy-lg-content-max-width',
+        '--agy-lg-font-family',
+        '--agy-lg-mono-font-family',
+        '--agy-lg-font-size',
+        '--agy-lg-bg-dim',
+        '--agy-lg-bg-veil',
+        '--agy-lg-bg-blur',
+        '--agy-lg-blur',
+      ].forEach(function (prop) {
+        document.documentElement.style.removeProperty(prop);
+      });
+    }
   }
 
   const tagged = document.querySelectorAll('[data-agy-lg-layer], [data-agy-lg-surface]');
@@ -1264,9 +1472,10 @@ export async function prepareRuntimePayloads({
   bundlePath = DEFAULT_BUNDLE_PATH,
   projectRoot = PROJECT_ROOT,
 } = {}) {
-  const [config, cssText] = await Promise.all([
+  const [config, cssText, availableWallpapers] = await Promise.all([
     loadConfig(configPath),
     fs.readFile(cssPath, 'utf8'),
+    listAvailableWallpapers(projectRoot),
   ]);
 
   const bgAsset = await resolveBackgroundAsset(config, projectRoot);
@@ -1285,6 +1494,7 @@ export async function prepareRuntimePayloads({
       backgroundDataUrlLight: bgAsset.dataUrlLight,
       backgroundDataUrlDark: bgAsset.dataUrlDark,
       i18nBundleCode,
+      availableWallpapers,
       targetRole: 'workbench',
     }),
     pluginExpression: buildInjectionExpression({
